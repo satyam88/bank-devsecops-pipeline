@@ -1,0 +1,6 @@
+# Risk-accepted vulnerabilities ONLY. Every entry needs:
+#   CVE id, AppSec ticket, approver, and an expiry date (Trivy honours exp:).
+# Changes to this file need AppSec code-owner approval (see CODEOWNERS).
+#
+# Example:
+# CVE-2099-00000 exp:2027-03-31   # SEC-1234 approved by AppSec lead, no fix upstream, not reachable

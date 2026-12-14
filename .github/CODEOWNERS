@@ -1,0 +1,18 @@
+# Code owners must approve changes to the paths they own (ruleset:
+# "Require review from Code Owners"). In a bank organisation these are teams,
+# for example:
+#   /.github/     @your-org/devsecops-team
+#   /infra/ /k8s/ @your-org/cloud-platform-team
+#   .trivyignore .checkov.yaml .gitleaks.toml .semgrep/ .zap/  @your-org/appsec-team
+# This demo repo has a single owner.
+*                         @satyam88
+/.github/                 @satyam88
+/Jenkinsfile              @satyam88
+/infra/                   @satyam88
+/k8s/                     @satyam88
+/policies/                @satyam88
+/.trivyignore             @satyam88
+/.checkov.yaml            @satyam88
+/.gitleaks.toml           @satyam88
+/.semgrep/                @satyam88
+/.zap/                    @satyam88

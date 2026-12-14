@@ -1,0 +1,157 @@
+# SecureBank Transfer API - hardened Kubernetes manifests.
+# The pipeline replaces the placeholder image below with the signed image *digest*
+# (never a tag), so what was scanned is exactly what runs.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: securebank
+  labels:
+    # Pod Security Admission - the strictest built-in profile
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: transfer-api
+  namespace: securebank
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transfer-api
+  namespace: securebank
+  labels:
+    app: transfer-api
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: transfer-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: transfer-api
+    spec:
+      serviceAccountName: transfer-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: ghcr.io/your_org/your_repo@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: APP_ENV
+              value: production
+            # Secret mounted as a FILE (not an env var): env vars leak into
+            # crash dumps, /proc and child processes.
+            - name: BANK_API_KEY_FILE
+              value: /var/run/secrets/securebank/api-key
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: api-secret
+              mountPath: /var/run/secrets/securebank
+              readOnly: true
+      volumes:
+        - name: api-secret
+          secret:
+            # Created by External Secrets Operator from Vault / Secrets Manager
+            secretName: transfer-api-secrets
+            defaultMode: 0400
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: transfer-api
+  namespace: securebank
+spec:
+  selector:
+    app: transfer-api
+  ports:
+    - port: 80
+      targetPort: http
+      name: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: transfer-api
+  namespace: securebank
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: transfer-api
+---
+# Zero-trust networking: deny everything, then allow only what is needed
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: securebank
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller
+  namespace: securebank
+spec:
+  podSelector:
+    matchLabels:
+      app: transfer-api
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 8080
+          protocol: TCP

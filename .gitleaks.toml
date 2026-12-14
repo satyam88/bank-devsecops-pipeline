@@ -1,0 +1,13 @@
+# Gitleaks config: default rules + a bank-specific rule + narrow allow-list.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "indian-bank-account-or-card-in-code"
+description = "Possible 16-digit card number committed to source"
+regex = '''\b(?:4[0-9]{15}|5[1-5][0-9]{14})\b'''
+tags = ["pci", "pan"]
+
+[allowlist]
+description = "Test fixtures that are known not to be secrets"
+paths = ['''tests/conftest\.py''']

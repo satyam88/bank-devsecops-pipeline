@@ -1,0 +1,334 @@
+# =============================================================================
+#  CI - Security & Quality Gates  (runs on every pull request and push to main)
+#
+#  Stage                 Tool(s)                         Blocks merge?
+#  --------------------  ------------------------------  ---------------------
+#  Secret scanning       Gitleaks (full git history)     yes
+#  SAST                  Semgrep + Bandit (+ CodeQL)     yes (ERROR / HIGH)
+#  Lint + unit tests     Ruff, pytest, coverage >= 85%   yes
+#  SCA                   pip-audit, Trivy fs             yes (HIGH/CRITICAL)
+#  Dependency review     GitHub dependency-review        yes (vuln + licence)
+#  IaC scan              Checkov (Terraform, K8s, Docker) yes
+#  Container scan        Trivy image (before any push)   yes (HIGH/CRITICAL)
+#  Workflow lint         actionlint                      yes
+#  Code quality          SonarQube (optional)            yes if enabled
+#
+#  Branch protection needs only ONE required check: "ci-gate".
+#
+#  Hardening used throughout:
+#   * every third-party action is pinned to a full commit SHA (comment = tag)
+#   * GITHUB_TOKEN starts with NO permissions; each job asks for the minimum
+#   * scanner CLIs run from version-pinned container images
+#   * harden-runner monitors network egress (switch to "block" once baselined)
+#  In a bank, replace "ubuntu-24.04" with your ephemeral self-hosted runner
+#  label (e.g. [self-hosted, linux, ephemeral]) inside the private network.
+# =============================================================================
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1
+  SEMGREP_IMAGE: semgrep/semgrep:1.189.0
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+  CHECKOV_IMAGE: bridgecrew/checkov:3.4.15
+  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12
+
+jobs:
+  # ---------------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history, not just the last commit
+          persist-credentials: false
+      - name: Gitleaks
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/repo" -w /repo "$GITLEAKS_IMAGE" \
+            git --config .gitleaks.toml --redact --verbose \
+            --report-format sarif --report-path reports/gitleaks.sarif
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-gitleaks
+          path: reports/
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
+  sast:
+    name: SAST (Semgrep + Bandit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to the Security tab
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Semgrep (OWASP Top 10 + Python + secrets rules)
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --metrics=off --error \
+              --config p/python --config p/owasp-top-ten --config p/secrets \
+              --config .semgrep/bank-rules.yml \
+              --sarif --output reports/semgrep.sarif
+      - name: Bandit (Python security linter)
+        run: |
+          pipx run bandit==1.9.4 -r app -c pyproject.toml \
+            --severity-level medium --confidence-level medium \
+            -f json -o reports/bandit.json || { cat reports/bandit.json; exit 1; }
+      - name: Upload SARIF to GitHub Security tab
+        if: always()
+        # Needs GitHub Advanced Security on private repos - do not fail the run without it
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: reports/semgrep.sarif
+          category: semgrep
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-sast
+          path: reports/
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
+  unit-tests:
+    name: Lint + unit tests + coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff lint + format check
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: pytest (fails below 85% coverage)
+        run: pytest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-tests
+          path: |
+            reports/
+            coverage.xml
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
+  sca:
+    name: SCA (pip-audit + Trivy fs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: pip-audit (PyPI advisory + OSV database)
+        run: |
+          mkdir -p reports
+          pipx run pip-audit==2.10.1 -r requirements.txt --strict \
+            --format json --output reports/pip-audit.json
+      - name: Trivy filesystem scan (vulnerabilities + secrets)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src "$TRIVY_IMAGE" fs \
+            --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore --exit-code 1 \
+            --format table .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-sca
+          path: reports/
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
+  dependency-review:
+    name: Dependency review (new vulns + licences)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write # posts a summary comment on the PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Copyleft licences are usually banned in proprietary banking code
+          deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0
+          comment-summary-in-pr: on-failure
+
+  # ---------------------------------------------------------------------------
+  iac-scan:
+    name: IaC scan (Checkov)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checkov - Terraform, Kubernetes, Dockerfile, GitHub Actions
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/src" -w /src "$CHECKOV_IMAGE" \
+            --config-file .checkov.yaml \
+            --output cli --output sarif --output-file-path console,reports/
+      - name: Upload SARIF
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: reports/results_sarif.sarif
+          category: checkov
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-iac
+          path: reports/
+          retention-days: 90
+
+  # ---------------------------------------------------------------------------
+  container-scan:
+    name: Build + scan image (not pushed)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image locally
+        run: docker build -t securebank:ci .
+      - name: Trivy image scan (OS + library CVEs)
+        run: |
+          mkdir -p reports
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" -w /src \
+            "$TRIVY_IMAGE" image --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore --exit-code 1 securebank:ci
+      - name: Smoke test - container starts as non-root and answers /health
+        run: |
+          docker run -d --name sb -p 8080:8080 -e BANK_API_KEY=ci-smoke-key securebank:ci
+          for _ in $(seq 1 20); do curl -fsS localhost:8080/health && break; sleep 1; done
+          test "$(docker exec sb id -u)" = "10001"
+          docker rm -f sb
+
+  # ---------------------------------------------------------------------------
+  workflow-lint:
+    name: Lint workflows (actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/repo" -w /repo "$ACTIONLINT_IMAGE" -color
+
+  # ---------------------------------------------------------------------------
+  sonarqube:
+    name: SonarQube quality gate (optional)
+    # Turn on by setting repository variable SONAR_ENABLED=true and the
+    # secrets SONAR_TOKEN + SONAR_HOST_URL (SonarQube server or SonarCloud).
+    if: vars.SONAR_ENABLED == 'true'
+    needs: unit-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: report-tests
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          args: -Dsonar.qualitygate.wait=true
+
+  # ---------------------------------------------------------------------------
+  ci-gate:
+    name: ci-gate
+    # The single required status check. Fails if any gate failed.
+    if: always()
+    needs: [secret-scan, sast, unit-tests, sca, dependency-review, iac-scan, container-scan, workflow-lint, sonarqube]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Evaluate gates
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # "skipped" is fine (e.g. dependency-review on push, sonar disabled)
+          if echo "$RESULTS" | jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' >/dev/null; then
+            echo "::error::One or more security / quality gates failed"
+            exit 1
+          fi
+          echo "All gates passed"

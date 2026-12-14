@@ -1,0 +1,6 @@
+# Runtime dependencies - pinned exact versions (reproducible builds).
+# Dependabot opens PRs to bump these; SCA (pip-audit + Trivy) gates every PR.
+fastapi==0.168.0
+pydantic==2.14.4
+starlette==1.10.0
+uvicorn==0.56.0

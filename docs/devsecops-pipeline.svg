@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803d"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+    <style>
+      .t  { font-size: 21px; font-weight: 700; fill: #0f172a; }
+      .s  { font-size: 15px; fill: #334155; }
+      .tl { font-size: 14px; font-weight: 600; }
+      .num{ font-size: 18px; font-weight: 800; fill: #fff; }
+      .lane { font-size: 16px; font-weight: 800; letter-spacing: 2px; }
+      .gate { font-size: 13px; font-weight: 700; fill: #b91c1c; }
+    </style>
+  </defs>
+
+  <!-- background -->
+  <rect width="1920" height="1080" fill="#f8fafc"/>
+
+  <!-- header -->
+  <rect width="1920" height="118" fill="#0f172a"/>
+  <text x="60" y="62" font-size="38" font-weight="800" fill="#fff">DevSecOps Pipeline with GitHub Actions</text>
+  <text x="60" y="96" font-size="19" fill="#94a3b8">Bank / finance-grade CI/CD — security gates run in order of speed &amp; cost, every gate can block the release</text>
+  <g transform="translate(1530,38)">
+    <rect width="330" height="44" rx="22" fill="#1e293b" stroke="#334155"/>
+    <circle cx="26" cy="22" r="8" fill="#22c55e"/>
+    <text x="44" y="28" font-size="16" fill="#e2e8f0" font-weight="600">Fail fast  ·  Shift left  ·  Prove it</text>
+  </g>
+
+  <!-- ================= LANE 1 : CI ================= -->
+  <rect x="40" y="145" width="1840" height="380" rx="18" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="70" y="182" class="lane" fill="#4338ca">CI  ·  EVERY PULL REQUEST  ·  .github/workflows/ci.yml</text>
+
+  <!-- dev -->
+  <g transform="translate(70,215)" filter="url(#sh)">
+    <rect width="190" height="270" rx="14" fill="#fff" stroke="#cbd5e1"/>
+    <rect width="190" height="8" rx="4" fill="#64748b"/>
+    <text x="95" y="62" text-anchor="middle" font-size="42">👩‍💻</text>
+    <text x="95" y="108" text-anchor="middle" class="t">Developer</text>
+    <text x="95" y="140" text-anchor="middle" class="s">git commit</text>
+    <text x="95" y="162" text-anchor="middle" class="s">pre-commit hooks</text>
+    <text x="95" y="196" text-anchor="middle" class="s">Gitleaks · Ruff</text>
+    <text x="95" y="218" text-anchor="middle" class="s">Bandit</text>
+    <rect x="25" y="232" width="140" height="26" rx="13" fill="#f1f5f9"/>
+    <text x="95" y="250" text-anchor="middle" class="tl" fill="#475569">→ Pull request</text>
+  </g>
+
+  <!-- stage cards CI -->
+  <!-- 1 secrets -->
+  <g transform="translate(300,215)" filter="url(#sh)">
+    <rect width="270" height="270" rx="14" fill="#fff" stroke="#fecaca"/>
+    <rect width="270" height="8" rx="4" fill="#dc2626"/>
+    <circle cx="36" cy="46" r="20" fill="#dc2626"/><text x="36" y="52" text-anchor="middle" class="num">1</text>
+    <text x="68" y="44" class="t">Secret Scanning</text>
+    <text x="68" y="64" class="s">🔑 full git history</text>
+    <text x="20" y="104" class="s">Blocks leaked API keys,</text>
+    <text x="20" y="126" class="s">tokens, passwords, card nos.</text>
+    <rect x="20" y="150" width="104" height="28" rx="14" fill="#fee2e2"/><text x="72" y="169" text-anchor="middle" class="tl" fill="#991b1b">Gitleaks</text>
+    <rect x="132" y="150" width="118" height="28" rx="14" fill="#fee2e2"/><text x="191" y="169" text-anchor="middle" class="tl" fill="#991b1b">TruffleHog</text>
+    <rect x="20" y="186" width="230" height="28" rx="14" fill="#fee2e2"/><text x="135" y="205" text-anchor="middle" class="tl" fill="#991b1b">GitHub push protection</text>
+    <text x="20" y="250" class="gate">⛔ any secret → block</text>
+  </g>
+
+  <!-- 2 SAST -->
+  <g transform="translate(600,215)" filter="url(#sh)">
+    <rect width="270" height="270" rx="14" fill="#fff" stroke="#fed7aa"/>
+    <rect width="270" height="8" rx="4" fill="#ea580c"/>
+    <circle cx="36" cy="46" r="20" fill="#ea580c"/><text x="36" y="52" text-anchor="middle" class="num">2</text>
+    <text x="68" y="44" class="t">SAST</text>
+    <text x="68" y="64" class="s">🧠 source code analysis</text>
+    <text x="20" y="104" class="s">SQL injection, XSS, weak</text>
+    <text x="20" y="126" class="s">crypto, float-for-money…</text>
+    <rect x="20" y="150" width="104" height="28" rx="14" fill="#ffedd5"/><text x="72" y="169" text-anchor="middle" class="tl" fill="#9a3412">CodeQL</text>
+    <rect x="132" y="150" width="118" height="28" rx="14" fill="#ffedd5"/><text x="191" y="169" text-anchor="middle" class="tl" fill="#9a3412">Semgrep</text>
+    <rect x="20" y="186" width="104" height="28" rx="14" fill="#ffedd5"/><text x="72" y="205" text-anchor="middle" class="tl" fill="#9a3412">SonarQube</text>
+    <rect x="132" y="186" width="118" height="28" rx="14" fill="#ffedd5"/><text x="191" y="205" text-anchor="middle" class="tl" fill="#9a3412">Bandit</text>
+    <text x="20" y="250" class="gate">⛔ HIGH / quality gate red</text>
+  </g>
+
+  <!-- 3 SCA + IaC -->
+  <g transform="translate(900,215)" filter="url(#sh)">
+    <rect width="270" height="270" rx="14" fill="#fff" stroke="#fde68a"/>
+    <rect width="270" height="8" rx="4" fill="#ca8a04"/>
+    <circle cx="36" cy="46" r="20" fill="#ca8a04"/><text x="36" y="52" text-anchor="middle" class="num">3</text>
+    <text x="68" y="44" class="t">SCA &amp; IaC Scan</text>
+    <text x="68" y="64" class="s">📦 deps + Terraform/K8s</text>
+    <text x="20" y="104" class="s">CVEs in libraries, banned</text>
+    <text x="20" y="126" class="s">licences, cloud misconfig</text>
+    <rect x="20" y="150" width="104" height="28" rx="14" fill="#fef9c3"/><text x="72" y="169" text-anchor="middle" class="tl" fill="#854d0e">Trivy</text>
+    <rect x="132" y="150" width="118" height="28" rx="14" fill="#fef9c3"/><text x="191" y="169" text-anchor="middle" class="tl" fill="#854d0e">Snyk</text>
+    <rect x="20" y="186" width="104" height="28" rx="14" fill="#fef9c3"/><text x="72" y="205" text-anchor="middle" class="tl" fill="#854d0e">Checkov</text>
+    <rect x="132" y="186" width="118" height="28" rx="14" fill="#fef9c3"/><text x="191" y="205" text-anchor="middle" class="tl" fill="#854d0e">pip-audit</text>
+    <text x="20" y="250" class="gate">⛔ CRIT/HIGH with a fix</text>
+  </g>
+
+  <!-- 4 container -->
+  <g transform="translate(1200,215)" filter="url(#sh)">
+    <rect width="270" height="270" rx="14" fill="#fff" stroke="#a5f3fc"/>
+    <rect width="270" height="8" rx="4" fill="#0891b2"/>
+    <circle cx="36" cy="46" r="20" fill="#0891b2"/><text x="36" y="52" text-anchor="middle" class="num">4</text>
+    <text x="68" y="44" class="t">Container Scan</text>
+    <text x="68" y="64" class="s">🐳 before any push</text>
+    <text x="20" y="104" class="s">OS + library CVEs in the</text>
+    <text x="20" y="126" class="s">built image, non-root check</text>
+    <rect x="20" y="150" width="104" height="28" rx="14" fill="#cffafe"/><text x="72" y="169" text-anchor="middle" class="tl" fill="#155e75">Trivy</text>
+    <rect x="132" y="150" width="118" height="28" rx="14" fill="#cffafe"/><text x="191" y="169" text-anchor="middle" class="tl" fill="#155e75">Snyk</text>
+    <rect x="20" y="186" width="230" height="28" rx="14" fill="#cffafe"/><text x="135" y="205" text-anchor="middle" class="tl" fill="#155e75">Unit tests · coverage ≥ 85%</text>
+    <text x="20" y="250" class="gate">⛔ CRIT/HIGH → no push</text>
+  </g>
+
+  <!-- ci gate -->
+  <g transform="translate(1510,215)" filter="url(#sh)">
+    <rect width="340" height="270" rx="14" fill="#0f172a"/>
+    <text x="170" y="56" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">ci-gate</text>
+    <text x="170" y="84" text-anchor="middle" font-size="15" fill="#94a3b8">the ONE required status check</text>
+    <rect x="30" y="108" width="280" height="40" rx="10" fill="#14532d"/>
+    <text x="170" y="134" text-anchor="middle" font-size="17" font-weight="700" fill="#bbf7d0">✅ all green → merge allowed</text>
+    <rect x="30" y="160" width="280" height="40" rx="10" fill="#7f1d1d"/>
+    <text x="170" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#fecaca">❌ any red → PR blocked</text>
+    <text x="170" y="234" text-anchor="middle" font-size="14" fill="#cbd5e1">+ 2 reviewers · CODEOWNERS</text>
+    <text x="170" y="254" text-anchor="middle" font-size="14" fill="#cbd5e1">signed commits · no force-push</text>
+  </g>
+
+  <!-- CI arrows -->
+  <g stroke="#475569" stroke-width="3" fill="none" marker-end="url(#arr)">
+    <line x1="262" y1="350" x2="296" y2="350"/>
+    <line x1="572" y1="350" x2="596" y2="350"/>
+    <line x1="872" y1="350" x2="896" y2="350"/>
+    <line x1="1172" y1="350" x2="1196" y2="350"/>
+    <line x1="1472" y1="350" x2="1506" y2="350"/>
+  </g>
+
+  <!-- connector CI -> CD -->
+  <path d="M1680,487 L1680,545 L160,545 L160,600" stroke="#15803d" stroke-width="3.5" fill="none" stroke-dasharray="9 6" marker-end="url(#arrG)"/>
+  <rect x="800" y="530" width="320" height="30" rx="15" fill="#dcfce7" stroke="#86efac"/>
+  <text x="960" y="551" text-anchor="middle" font-size="15" font-weight="700" fill="#166534">merge to main → cd.yml starts</text>
+
+  <!-- ================= LANE 2 : CD ================= -->
+  <rect x="40" y="580" width="1840" height="300" rx="18" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="70" y="617" class="lane" fill="#047857">CD  ·  AFTER MERGE  ·  .github/workflows/cd.yml</text>
+
+  <!-- CD cards: smaller -->
+  <!-- build sign -->
+  <g transform="translate(70,640)" filter="url(#sh)">
+    <rect width="300" height="210" rx="14" fill="#fff" stroke="#bbf7d0"/>
+    <rect width="300" height="8" rx="4" fill="#16a34a"/>
+    <text x="20" y="44" class="t">📦 Build · Sign · SBOM</text>
+    <text x="20" y="78" class="s">Push to GHCR / ECR by digest</text>
+    <text x="20" y="102" class="s">SBOM (Syft, CycloneDX)</text>
+    <text x="20" y="126" class="s">Cosign keyless signature</text>
+    <text x="20" y="150" class="s">SLSA build provenance</text>
+    <rect x="20" y="168" width="260" height="28" rx="14" fill="#dcfce7"/><text x="150" y="187" text-anchor="middle" class="tl" fill="#166534">Syft · Cosign · attest</text>
+  </g>
+
+  <!-- 5 DAST -->
+  <g transform="translate(400,640)" filter="url(#sh)">
+    <rect width="300" height="210" rx="14" fill="#fff" stroke="#ddd6fe"/>
+    <rect width="300" height="8" rx="4" fill="#7c3aed"/>
+    <circle cx="36" cy="46" r="20" fill="#7c3aed"/><text x="36" y="52" text-anchor="middle" class="num">5</text>
+    <text x="68" y="44" class="t">DAST</text>
+    <text x="68" y="64" class="s">🕷 attack the running app</text>
+    <text x="20" y="102" class="s">OWASP Top 10, API fuzzing,</text>
+    <text x="20" y="124" class="s">authenticated scan</text>
+    <rect x="20" y="168" width="124" height="28" rx="14" fill="#ede9fe"/><text x="82" y="187" text-anchor="middle" class="tl" fill="#5b21b6">OWASP ZAP</text>
+    <rect x="152" y="168" width="128" height="28" rx="14" fill="#ede9fe"/><text x="216" y="187" text-anchor="middle" class="tl" fill="#5b21b6">StackHawk</text>
+  </g>
+
+  <!-- SIT -->
+  <g transform="translate(730,640)" filter="url(#sh)">
+    <rect width="250" height="210" rx="14" fill="#fff" stroke="#bfdbfe"/>
+    <rect width="250" height="8" rx="4" fill="#2563eb"/>
+    <text x="20" y="44" class="t">🧪 Deploy SIT</text>
+    <text x="20" y="78" class="s">OIDC to cloud (no keys)</text>
+    <text x="20" y="102" class="s">verify signature first</text>
+    <text x="20" y="126" class="s">integration / UAT tests</text>
+    <rect x="20" y="168" width="210" height="28" rx="14" fill="#dbeafe"/><text x="125" y="187" text-anchor="middle" class="tl" fill="#1e40af">environment: sit</text>
+  </g>
+
+  <!-- approval -->
+  <g transform="translate(1010,640)" filter="url(#sh)">
+    <rect width="270" height="210" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+    <rect width="270" height="8" rx="4" fill="#d97706"/>
+    <text x="20" y="44" class="t">✋ Change Approval</text>
+    <text x="20" y="78" class="s">CAB / required reviewers</text>
+    <text x="20" y="102" class="s">change ticket (ServiceNow)</text>
+    <text x="20" y="126" class="s">no self-approval (SoD)</text>
+    <rect x="20" y="168" width="230" height="28" rx="14" fill="#fef3c7"/><text x="135" y="187" text-anchor="middle" class="tl" fill="#92400e">SOX · RBI · PCI DSS</text>
+  </g>
+
+  <!-- prod -->
+  <g transform="translate(1310,640)" filter="url(#sh)">
+    <rect width="270" height="210" rx="14" fill="#fff" stroke="#fecdd3"/>
+    <rect width="270" height="8" rx="4" fill="#e11d48"/>
+    <text x="20" y="44" class="t">🚀 Deploy PROD</text>
+    <text x="20" y="78" class="s">rolling / canary by digest</text>
+    <text x="20" y="102" class="s">auto-rollback on failure</text>
+    <text x="20" y="126" class="s">Kyverno: signed images only</text>
+    <rect x="20" y="168" width="230" height="28" rx="14" fill="#ffe4e6"/><text x="135" y="187" text-anchor="middle" class="tl" fill="#9f1239">environment: production</text>
+  </g>
+
+  <!-- evidence -->
+  <g transform="translate(1610,640)" filter="url(#sh)">
+    <rect width="240" height="210" rx="14" fill="#fff" stroke="#cbd5e1"/>
+    <rect width="240" height="8" rx="4" fill="#475569"/>
+    <text x="20" y="44" class="t">🗂 Audit Evidence</text>
+    <text x="20" y="78" class="s">scan reports, SBOM,</text>
+    <text x="20" y="102" class="s">approver, digest, run URL</text>
+    <text x="20" y="126" class="s">→ WORM storage + SIEM</text>
+    <rect x="20" y="168" width="200" height="28" rx="14" fill="#f1f5f9"/><text x="120" y="187" text-anchor="middle" class="tl" fill="#334155">auditor-ready</text>
+  </g>
+
+  <!-- CD arrows -->
+  <g stroke="#475569" stroke-width="3" fill="none" marker-end="url(#arr)">
+    <line x1="372" y1="745" x2="396" y2="745"/>
+    <line x1="702" y1="745" x2="726" y2="745"/>
+    <line x1="982" y1="745" x2="1006" y2="745"/>
+    <line x1="1282" y1="745" x2="1306" y2="745"/>
+    <line x1="1582" y1="745" x2="1606" y2="745"/>
+  </g>
+
+  <!-- ================= best practices strip ================= -->
+  <rect x="40" y="900" width="1840" height="120" rx="18" fill="#fff" stroke="#cbd5e1"/>
+  <text x="70" y="934" font-size="16" font-weight="800" fill="#0f172a" letter-spacing="2">PRODUCTION BEST PRACTICES</text>
+  <g font-size="16" fill="#334155">
+    <g transform="translate(70,952)">
+      <rect width="425" height="52" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="16" y="22" font-weight="700" fill="#0f172a">📊 SARIF → Security tab</text>
+      <text x="16" y="42" font-size="14">findings in Code scanning, not buried in logs</text>
+    </g>
+    <g transform="translate(515,952)">
+      <rect width="425" height="52" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="16" y="22" font-weight="700" fill="#0f172a">🚦 Smart failure gates</text>
+      <text x="16" y="42" font-size="14">block secrets + fixable CRIT/HIGH; warn on the rest</text>
+    </g>
+    <g transform="translate(960,952)">
+      <rect width="425" height="52" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="16" y="22" font-weight="700" fill="#0f172a">🔐 OIDC, not static cloud keys</text>
+      <text x="16" y="42" font-size="14">short-lived tokens for AWS / Azure / GCP</text>
+    </g>
+    <g transform="translate(1405,952)">
+      <rect width="445" height="52" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="16" y="22" font-weight="700" fill="#0f172a">📌 Pin actions to commit SHA</text>
+      <text x="16" y="42" font-size="14">least-privilege GITHUB_TOKEN · never @master</text>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <text x="960" y="1058" text-anchor="middle" font-size="14" fill="#64748b">© CoreConcepts IT Academy, Pune  ·  DevSecOps with GitHub Actions  ·  Trainer: Satyam Pandey</text>
+</svg>

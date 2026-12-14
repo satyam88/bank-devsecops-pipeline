@@ -1,0 +1,38 @@
+# Custom Semgrep rules for bank-specific coding standards.
+# Generic rule packs do not know your business rules - write your own.
+rules:
+  - id: money-must-not-use-float
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Money must use decimal.Decimal, never float (rounding errors in balances).
+    patterns:
+      - pattern-either:
+          - pattern: "$X: float"
+          - pattern: float(...)
+    paths:
+      include: ["app/"]
+
+  - id: no-weak-hash
+    languages: [python]
+    severity: ERROR
+    message: MD5/SHA1 are not allowed for security purposes (RBI / PCI DSS crypto standards).
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+
+  - id: no-tls-verify-disabled
+    languages: [python]
+    severity: ERROR
+    message: TLS certificate verification must never be disabled.
+    pattern: $LIB.$METHOD(..., verify=False, ...)
+
+  - id: no-plain-string-compare-for-secrets
+    languages: [python]
+    severity: WARNING
+    message: Compare secrets with hmac.compare_digest() to avoid timing attacks.
+    patterns:
+      - pattern: $A == $B
+      - metavariable-regex:
+          metavariable: $A
+          regex: (?i).*(api_key|token|secret|password).*

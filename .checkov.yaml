@@ -1,0 +1,13 @@
+# Checkov configuration. Skips are allowed ONLY with a written reason and
+# need AppSec code-owner approval (see CODEOWNERS).
+directory:
+  - infra/terraform
+  - k8s
+  - .github/workflows
+framework:
+  - terraform
+  - kubernetes
+  - dockerfile
+  - github_actions
+soft-fail: false
+compact: true

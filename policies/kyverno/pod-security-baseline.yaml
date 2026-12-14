@@ -1,0 +1,70 @@
+# Guard-rails that apply to every workload in the securebank namespace.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: securebank-pod-guardrails
+  annotations:
+    policies.kyverno.io/title: SecureBank pod guard-rails
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-image-digest
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              namespaces: ["securebank"]
+      validate:
+        message: "Images must be referenced by digest (@sha256:...), not by tag."
+        pattern:
+          spec:
+            containers:
+              - image: "*@sha256:*"
+
+    - name: disallow-latest-and-public-registries
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              namespaces: ["securebank"]
+      validate:
+        message: "Only the approved private registry is allowed."
+        pattern:
+          spec:
+            containers:
+              - image: "ghcr.io/satyam88/* | *.dkr.ecr.ap-south-1.amazonaws.com/*"
+
+    - name: require-non-root-readonly
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              namespaces: ["securebank"]
+      validate:
+        message: "Containers must run as non-root with a read-only root filesystem and no privilege escalation."
+        pattern:
+          spec:
+            securityContext:
+              runAsNonRoot: true
+            containers:
+              - securityContext:
+                  readOnlyRootFilesystem: true
+                  allowPrivilegeEscalation: false
+
+    - name: require-resource-limits
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              namespaces: ["securebank"]
+      validate:
+        message: "CPU and memory limits are required."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  limits:
+                    cpu: "?*"
+                    memory: "?*"

@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets
+.git
+.github
+.venv
+**/__pycache__
+*.pyc
+tests
+reports
+infra
+k8s
+policies
+docs
+.zap
+*.md
+coverage.xml
+.coverage
+.env
+*.pem
+*.key
+Jenkinsfile

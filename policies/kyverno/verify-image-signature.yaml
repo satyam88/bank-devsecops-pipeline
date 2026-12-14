@@ -1,0 +1,37 @@
+# Admission control: the cluster refuses any securebank pod whose image was
+# NOT signed by this repository's GitHub Actions workflow (Cosign keyless).
+# This is the "last gate" - even someone with kubectl access cannot run an
+# image that skipped the pipeline.
+#
+# If you fork this repo, change satyam88/bank-devsecops-pipeline to your fork.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-securebank-image-signature
+  annotations:
+    policies.kyverno.io/title: Verify image signature and provenance
+    policies.kyverno.io/severity: high
+spec:
+  validationFailureAction: Enforce
+  webhookTimeoutSeconds: 30
+  background: false
+  rules:
+    - name: verify-cosign-keyless
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              namespaces: ["securebank"]
+      verifyImages:
+        - imageReferences:
+            - "ghcr.io/satyam88/bank-devsecops-pipeline*"
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: "https://token.actions.githubusercontent.com"
+                    subject: "https://github.com/satyam88/bank-devsecops-pipeline/.github/workflows/cd.yml@refs/heads/main"
+                    rekor:
+                      url: https://rekor.sigstore.dev

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.coverage
+coverage.xml
+reports/
+*.sarif
+sbom*.json
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
