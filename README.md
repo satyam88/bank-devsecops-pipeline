@@ -43,7 +43,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `app/` | FastAPI service: API-key auth (constant-time compare), Decimal money, transfer limit, idempotency key, masked account numbers, security headers, audit log, API docs off in production |
-| `tests/` | 18 unit tests (incl. security tests: injection, extra fields, masking, idempotency) |
+| `tests/` | 19 unit tests (incl. security tests: injection, extra fields, masking, idempotency) |
 | `Dockerfile` | Multi-stage, base pinned by **digest**, OS patches applied, **pip removed**, non-root UID 10001, healthcheck |
 | `.github/workflows/ci.yml` | All security & quality gates on every PR → single required check `ci-gate` |
 | `.github/workflows/cd.yml` | Build → scan → push → SBOM → sign → provenance → DAST → SIT → approval → PROD → evidence |
@@ -95,7 +95,7 @@ of stored cloud keys, concurrency control so two releases never overlap.
 cd Devops/github-actions/bank-devsecops-pipeline
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-pytest                                   # 18 tests, coverage gate
+pytest                                   # 19 tests, coverage gate
 ruff check . && bandit -r app -c pyproject.toml && pip-audit -r requirements.txt
 ```
 
@@ -199,7 +199,7 @@ Each one should turn `ci-gate` red. Do them on a branch and open a PR.
 
 | Check | Result |
 |---|---|
-| pytest | 18 passed, 100% coverage |
+| pytest | 19 passed, 100% coverage |
 | Ruff, Bandit, pip-audit | clean |
 | Gitleaks | no leaks |
 | Semgrep (OWASP + Python + secrets + custom) | 0 findings; custom rules proven on a bad-code sample |
