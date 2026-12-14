@@ -116,3 +116,9 @@ def test_missing_idempotency_key_rejected(client, auth):
 def test_mask_short_values():
     assert mask_account("123") == "***"
     assert mask_account("1234567890") == "******7890"
+
+
+def test_log_safe_strips_newlines():
+    from app.main import _log_safe
+
+    assert _log_safe("1000\r\nFAKE_EVENT") == "1000FAKE_EVENT"

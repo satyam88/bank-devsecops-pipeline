@@ -48,6 +48,12 @@ _balances: dict[str, Decimal] = {
 _processed: dict[str, TransferResponse] = {}
 
 
+def _log_safe(value: object) -> str:
+    """Strip CR/LF so user-supplied data cannot forge extra audit-log lines
+    (log injection, CWE-117). Found by CodeQL rule py/log-injection."""
+    return str(value).replace("\r", "").replace("\n", "")
+
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -111,9 +117,9 @@ def create_transfer(
             {
                 "event": "TRANSFER_COMPLETED",
                 "transaction_id": result.transaction_id,
-                "from": result.from_account,
-                "to": result.to_account,
-                "amount": str(body.amount),
+                "from": _log_safe(result.from_account),
+                "to": _log_safe(result.to_account),
+                "amount": _log_safe(body.amount),
                 "env": settings.environment,
             }
         )
